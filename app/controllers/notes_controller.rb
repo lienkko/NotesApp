@@ -41,7 +41,9 @@ class NotesController < ApplicationController
     return redirect_to workspaces_path unless @workspace
 
     @note = @workspace.notes.new(
-      note_params.except(:tag_names, :new_category_name).merge(user: Current.user)
+      note_params.except(
+        :tag_names, :new_category_name, :remove_image_ids, :remove_file_ids
+      ).merge(user: Current.user)
     )
 
     if save_note
@@ -59,11 +61,14 @@ class NotesController < ApplicationController
 
   def update
     @note.assign_attributes(
-      note_params.except(:tag_names, :new_category_name)
+      note_params.except(
+        :tag_names, :new_category_name, :remove_image_ids, :remove_file_ids
+      )
     )
 
     if save_note
       @note.assign_tag_names
+      purge_removed_attachments
       broadcast_workspace_refresh
       broadcast_note_refresh
       redirect_to @note
@@ -93,7 +98,9 @@ private
       :new_category_name,
       :tag_names,
       images: [],
-      files: []
+      files: [],
+      remove_image_ids: [],
+      remove_file_ids: []
     ])
   end
 
@@ -115,6 +122,17 @@ private
 
     name = note_params[:new_category_name].to_s.strip
     Category.find_or_create_by!(name: name) unless name.blank?
+  end
+
+  def purge_removed_attachments
+    purge_attachments(@note.images, note_params[:remove_image_ids])
+    purge_attachments(@note.files, note_params[:remove_file_ids])
+  end
+
+  def purge_attachments(attachments, ids)
+    return if ids.blank?
+
+    attachments.attachments.where(id: ids).each(&:purge)
   end
 
   def broadcast_workspace_refresh(workspace_id = @note.workspace_id)

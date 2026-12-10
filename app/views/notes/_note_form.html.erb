@@ -16,7 +16,13 @@
     "Запишите всё, что не хотите забыть..." %>
 </div>
 <div data-controller="attachment-preview">
-    <%= render "notes/attachments", note: @note %>
+    <div data-controller="attachment-removal">
+        <%= render "notes/attachments",
+            note: @note,
+            removable: true,
+            remove_image_ids: params.dig(:note, :remove_image_ids),
+            remove_file_ids: params.dig(:note, :remove_file_ids) %>
+    </div>
     <div class="attachment-upload-controls">
         <div class="attachment-upload-control">
             <%= form.file_field :images, multiple: true, accept: "image/png,image/jpeg,image/gif,image/webp,image/avif",

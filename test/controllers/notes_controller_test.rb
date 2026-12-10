@@ -165,6 +165,67 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
     document&.tempfile&.close
   end
 
+  test "marks persisted images and files for removal while editing" do
+    note = notes(:one)
+    image_contents = Base64.decode64(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+    )
+    images = [
+      uploaded_file("remove.png", "image/png", image_contents),
+      uploaded_file("keep.png", "image/png", image_contents)
+    ]
+    documents = [
+      uploaded_file("remove.txt", "text/plain", "Remove"),
+      uploaded_file("keep.txt", "text/plain", "Keep")
+    ]
+    note.images.attach(images)
+    note.files.attach(documents)
+    image_to_remove, image_to_keep = note.images.to_a
+    file_to_remove, file_to_keep = note.files.to_a
+
+    patch note_path(note), params: {
+      note: {
+        title: note.title,
+        body: note.body,
+        images: [ image_to_remove.signed_id, image_to_keep.signed_id ],
+        files: [ file_to_remove.signed_id, file_to_keep.signed_id ],
+        remove_image_ids: [ image_to_remove.id ],
+        remove_file_ids: [ file_to_remove.id ]
+      }
+    }
+
+    assert_redirected_to note_path(note)
+    assert_equal [ "keep.png" ], note.reload.images.map { |attachment| attachment.filename.to_s }
+    assert_equal [ "keep.txt" ], note.files.map { |attachment| attachment.filename.to_s }
+  ensure
+    images&.each { |image| image.tempfile.close }
+    documents&.each { |document| document.tempfile.close }
+  end
+
+  test "edit form renders removable controls for existing attachments" do
+    note = notes(:one)
+    image = uploaded_file(
+      "photo.png",
+      "image/png",
+      Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC")
+    )
+    document = uploaded_file("report.pdf", "application/pdf", "PDF contents")
+    note.images.attach(image)
+    note.files.attach(document)
+
+    get edit_note_path(note)
+
+    assert_response :success
+    assert_select ".attachment-removable[aria-label='Удалить фотографию photo.png?']"
+    assert_select ".attachment-removable[aria-label='Удалить файл report.pdf?']"
+    assert_select "input[name='note[remove_image_ids][]'][disabled]"
+    assert_select "input[name='note[remove_file_ids][]'][disabled]"
+    assert_select ".attachment-save-hint", /Повторный клик отменит отметку/
+  ensure
+    image&.tempfile&.close
+    document&.tempfile&.close
+  end
+
   test "does not create an invalid note" do
     assert_no_difference "Note.count" do
       post notes_path(workspace_id: @workspace.id), params: {

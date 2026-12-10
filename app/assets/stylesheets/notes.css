@@ -229,6 +229,7 @@
   scrollbar-width: thin;
 }
 .attachment-image-item {
+  position: relative;
   flex: 0 0 220px;
   height: 150px;
   overflow: hidden;
@@ -241,6 +242,7 @@
 }
 .attachment-image-item img { width: 100%; height: 100%; object-fit: cover; }
 .attachment-file-item {
+  position: relative;
   display: flex;
   flex: 0 0 240px;
   align-items: center;
@@ -254,6 +256,33 @@
   background: #fff;
   text-decoration: none;
   scroll-snap-align: start;
+}
+.attachment-removal-entry { position: relative; scroll-snap-align: start; }
+.attachment-image-removal-entry { flex: 0 0 220px; }
+.attachment-file-removal-entry { flex: 0 0 240px; }
+.attachment-removal-entry .attachment-image-item,
+.attachment-removal-entry .attachment-file-item { width: 100%; }
+.attachment-removable { cursor: pointer; font: inherit; text-align: left; }
+.attachment-removable::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  color: #fff;
+  background: rgba(25, 30, 42, .72);
+  content: "Удалить?";
+  font-size: 1rem;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.attachment-removable:hover::after,
+.attachment-removable:focus-visible::after,
+.attachment-removable.marked-for-removal::after { opacity: 1; }
+.attachment-removable.marked-for-removal::after {
+  background: rgba(150, 35, 55, .82);
+  content: "Отменить?";
 }
 .attachment-file-icon { flex: 0 0 auto; color: #5663e9; font-size: 1.5rem; }
 .carousel-control {

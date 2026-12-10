@@ -1,7 +1,10 @@
+<% removable = local_assigns[:removable] %>
+<% remove_image_ids = Array(local_assigns[:remove_image_ids]).map(&:to_s) %>
+<% remove_file_ids = Array(local_assigns[:remove_file_ids]).map(&:to_s) %>
 <% images = note.images.attachments.select(&:persisted?) %>
 <% files = note.files.attachments.select(&:persisted?) %>
 <% if images.any? || files.any? %>
-  <div class="note-attachments" <%= "data-controller=image-viewer" if images.any? %>>
+  <div class="note-attachments" <%= "data-controller=image-viewer" if images.any? && !removable %>>
     <% if images.any? %>
       <section class="attachment-section" aria-label="Изображения заметки">
         <h2 class="attachment-heading">Фотографии</h2>
@@ -13,15 +16,31 @@
           <% end %>
           <div class="attachment-carousel-track" data-attachment-carousel-target="track">
             <% images.each do |image| %>
-              <button type="button"
-                      class="attachment-image-item"
-                      aria-label="Открыть фотографию <%= image.filename %>"
-                      data-image-viewer-target="thumbnail"
-                      data-image-viewer-src-param="<%= url_for(image) %>"
-                      data-image-viewer-filename-param="<%= image.filename %>"
-                      data-action="image-viewer#open">
-                <%= image_tag image, alt: image.filename.to_s, loading: "lazy" %>
-              </button>
+              <% if removable %>
+                <div class="attachment-removal-entry attachment-image-removal-entry">
+                  <button type="button"
+                          class="attachment-image-item attachment-removable <%= "marked-for-removal" if remove_image_ids.include?(image.id.to_s) %>"
+                          aria-label="Удалить фотографию <%= image.filename %>?"
+                          aria-pressed="<%= remove_image_ids.include?(image.id.to_s) %>"
+                          data-remove-label="Удалить фотографию <%= image.filename %>?"
+                          data-undo-label="Отменить удаление фотографии <%= image.filename %>?"
+                          data-action="attachment-removal#toggle">
+                    <%= image_tag image, alt: image.filename.to_s, loading: "lazy" %>
+                  </button>
+                  <input type="hidden" name="note[remove_image_ids][]" value="<%= image.id %>"
+                         <%= "disabled" unless remove_image_ids.include?(image.id.to_s) %>>
+                </div>
+              <% else %>
+                <button type="button"
+                        class="attachment-image-item"
+                        aria-label="Открыть фотографию <%= image.filename %>"
+                        data-image-viewer-target="thumbnail"
+                        data-image-viewer-src-param="<%= url_for(image) %>"
+                        data-image-viewer-filename-param="<%= image.filename %>"
+                        data-action="image-viewer#open">
+                  <%= image_tag image, alt: image.filename.to_s, loading: "lazy" %>
+                </button>
+              <% end %>
             <% end %>
           </div>
           <% if images.size > 1 %>
@@ -32,6 +51,7 @@
         </div>
       </section>
 
+      <% unless removable %>
       <dialog class="image-viewer-dialog"
               aria-label="Просмотр фотографий"
               data-image-viewer-target="dialog"
@@ -52,6 +72,7 @@
                   data-action="image-viewer#next">›</button>
         <% end %>
       </dialog>
+      <% end %>
     <% end %>
 
     <% if files.any? %>
@@ -65,11 +86,28 @@
           <% end %>
           <div class="attachment-carousel-track" data-attachment-carousel-target="track">
             <% files.each do |file| %>
-              <%= link_to rails_blob_path(file, disposition: "attachment"),
-                    class: "attachment-file-item",
-                    download: file.filename.to_s do %>
-                <span class="attachment-file-icon" aria-hidden="true">▤</span>
-                <span><%= file.filename %></span>
+              <% if removable %>
+                <div class="attachment-removal-entry attachment-file-removal-entry">
+                  <button type="button"
+                          class="attachment-file-item attachment-removable <%= "marked-for-removal" if remove_file_ids.include?(file.id.to_s) %>"
+                          aria-label="Удалить файл <%= file.filename %>?"
+                          aria-pressed="<%= remove_file_ids.include?(file.id.to_s) %>"
+                          data-remove-label="Удалить файл <%= file.filename %>?"
+                          data-undo-label="Отменить удаление файла <%= file.filename %>?"
+                          data-action="attachment-removal#toggle">
+                    <span class="attachment-file-icon" aria-hidden="true">▤</span>
+                    <span><%= file.filename %></span>
+                  </button>
+                  <input type="hidden" name="note[remove_file_ids][]" value="<%= file.id %>"
+                         <%= "disabled" unless remove_file_ids.include?(file.id.to_s) %>>
+                </div>
+              <% else %>
+                <%= link_to rails_blob_path(file, disposition: "attachment"),
+                      class: "attachment-file-item",
+                      download: file.filename.to_s do %>
+                  <span class="attachment-file-icon" aria-hidden="true">▤</span>
+                  <span><%= file.filename %></span>
+                <% end %>
               <% end %>
             <% end %>
           </div>
@@ -80,6 +118,11 @@
           <% end %>
         </div>
       </section>
+    <% end %>
+    <% if removable %>
+      <p class="attachment-save-hint">
+        Нажмите на изображение или файл, чтобы отметить его для удаления. Повторный клик отменит отметку; удаление применится после сохранения заметки.
+      </p>
     <% end %>
   </div>
 <% end %>
