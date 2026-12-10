@@ -1,0 +1,123 @@
+<% content_for :head do %>
+  <%= stylesheet_link_tag "notes", "data-turbo-track": "reload" %>
+<% end %>
+
+<header class="notes-header">
+  <%= link_to "Notes App", root_path, class: "brand" %>
+  <%= link_to "Пользователи", admin_users_path, class: "button button-outline button-small" %>
+  <%= link_to "← Рабочие области",
+        admin_user_workspaces_path(@admin_user),
+        class: "button button-outline button-small" %>
+</header>
+
+<main class="notes-app">
+  <section class="notes-content">
+    <%= turbo_stream_from "workspace_#{@workspace.id}" %>
+    <% if flash[:notice] || flash[:alert] %>
+      <div class="notes-message <%= flash[:alert] ? "notes-message-error" : "notes-message-success" %>">
+        <%= flash[:alert] || flash[:notice] %>
+      </div>
+    <% end %>
+
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Рабочая область · @<%= @workspace.user.username %></p>
+        <h1><%= @workspace.name %></h1>
+        <p class="muted-text">Заметки пользователя @<%= @admin_user.username %></p>
+      </div>
+      <div class="workspace-actions">
+        <details class="workspace-members-menu">
+          <summary class="button button-outline">Участники</summary>
+          <div class="workspace-members-dropdown">
+            <p class="workspace-members-title">Участники области</p>
+            <ul class="workspace-member-list">
+              <% @workspace.members.each do |member| %>
+                <li>
+                  <span>
+                    @<%= member.username %>
+                    <% if member.id == @workspace.user_id %>
+                      <small>(владелец)</small>
+                    <% end %>
+                  </span>
+                  <% if member.id != @workspace.user_id %>
+                    <%= button_to "Удалить",
+                          admin_workspace_member_path(
+                            @workspace, member, view_user_id: @admin_user.id
+                          ),
+                          method: :delete,
+                          class: "member-remove" %>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+
+            <p class="workspace-member-add-label">Добавить пользователя</p>
+            <%= form_tag admin_workspace_members_path(
+                  @workspace, view_user_id: @admin_user.id
+                ), method: :post, class: "member-form" do %>
+              <%= text_field_tag :username, nil, placeholder: "@username", required: true %>
+              <%= submit_tag "Добавить", class: "button button-primary button-small" %>
+            <% end %>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="notes-toolbar">
+      <%= form_tag admin_workspace_notes_path(
+            @workspace, user_id: @admin_user.id
+          ), method: :get do %>
+        <%= select_tag :category_id,
+              options_for_select(
+                [["Все категории", ""], ["Без категории", "none"]] +
+                  Category.order(:name).map { |category| [category.name, category.id] },
+                params[:category_id]
+              ),
+              class: "filter-select",
+              aria: { label: "Фильтр по категории" },
+              onchange: "this.form.submit()" %>
+        <%= select_tag :sort,
+              options_for_select(
+                [["Сначала новые", "newest"], ["Сначала старые", "oldest"], ["По названию", "title"]],
+                params[:sort].presence || "newest"
+              ),
+              class: "filter-select",
+              aria: { label: "Сортировка" },
+              onchange: "this.form.submit()" %>
+      <% end %>
+    </div>
+
+    <% if @notes.any? %>
+      <div class="notes-grid">
+        <% @notes.each do |note| %>
+          <article class="note-card">
+            <div class="note-card-topline">
+              <span class="category-badge category-study">
+                <%= note.category&.name || "Без категории" %>
+              </span>
+            </div>
+            <%= link_to note.title,
+                  admin_workspace_note_path(
+                    @workspace, note, user_id: @admin_user.id
+                  ),
+                  class: "note-title" %>
+            <p class="note-excerpt"><%= note.body %></p>
+            <div class="note-card-footer">
+              <%= link_to "Открыть →",
+                    admin_workspace_note_path(
+                      @workspace, note, user_id: @admin_user.id
+                    ),
+                    class: "note-link" %>
+            </div>
+          </article>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="empty-state">
+        <div class="empty-icon">✦</div>
+        <h2>Пока нет заметок</h2>
+        <p>В этой рабочей области еще нет заметок.</p>
+      </div>
+    <% end %>
+  </section>
+</main>

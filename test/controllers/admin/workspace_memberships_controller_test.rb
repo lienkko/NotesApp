@@ -13,7 +13,7 @@ class Admin::WorkspaceMembershipsControllerTest < ActionDispatch::IntegrationTes
       post admin_workspace_members_path(@workspace), params: { username: @user.username }
     end
 
-    assert_redirected_to admin_user_workspaces_path(@workspace.user)
+    assert_redirected_to admin_workspace_notes_path(@workspace, user_id: @workspace.user_id)
     assert @workspace.reload.members.include?(@user)
   end
 
@@ -24,7 +24,7 @@ class Admin::WorkspaceMembershipsControllerTest < ActionDispatch::IntegrationTes
       delete admin_workspace_remove_members_path(@workspace), params: { user_id: @user.id }
     end
 
-    assert_redirected_to admin_user_workspaces_path(@workspace.user)
+    assert_redirected_to admin_workspace_notes_path(@workspace, user_id: @workspace.user_id)
     assert_not WorkspaceMembership.exists?(membership.id)
   end
 
@@ -33,7 +33,7 @@ class Admin::WorkspaceMembershipsControllerTest < ActionDispatch::IntegrationTes
       delete admin_workspace_member_path(@workspace, @workspace.user)
     end
 
-    assert_redirected_to admin_user_workspaces_path(@workspace.user)
+    assert_redirected_to admin_workspace_notes_path(@workspace, user_id: @workspace.user_id)
     assert WorkspaceMembership.exists?(workspace_memberships(:one).id)
   end
 

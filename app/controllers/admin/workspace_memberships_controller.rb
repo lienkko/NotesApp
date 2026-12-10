@@ -44,7 +44,10 @@ module Admin
     end
 
     def redirect_back(options)
-      redirect_to admin_user_workspaces_path(@workspace.user_id), **options
+      redirect_to admin_workspace_notes_path(
+        @workspace,
+        user_id: params[:view_user_id].presence || @workspace.user_id
+      ), **options
     end
   end
 end

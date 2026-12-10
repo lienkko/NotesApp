@@ -15,6 +15,12 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "h2", /@#{@user.username}/
   end
 
+  test "admin path redirects to user management" do
+    get "/admin"
+
+    assert_redirected_to admin_users_path
+  end
+
   test "admin can view a user's owned and shared workspaces" do
     workspace = workspaces(:one)
     workspace.workspace_memberships.create!(user: @user)
@@ -25,7 +31,23 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", /@#{@user.username}/
     assert_select "h2", text: workspace.name
     assert_select "h2", text: workspaces(:two).name
-    assert_select "form[data-turbo-confirm='Удалить выбранного участника из рабочей области?']"
+    assert_select "a", text: "Открыть →"
+    assert_select "form[action*='/members']", count: 0
+    assert_select "form[action='/admin/workspaces/#{workspace.id}']"
+  end
+
+  test "admin can delete a workspace from the user's workspace list" do
+    workspace = workspaces(:one)
+    note_ids = workspace.notes.pluck(:id)
+
+    assert_difference "Workspace.count", -1 do
+      assert_difference "Note.count", -note_ids.length do
+        delete admin_workspace_path(workspace)
+      end
+    end
+
+    assert_redirected_to admin_user_workspaces_path(@admin)
+    assert_empty Note.where(id: note_ids)
   end
 
   test "admin can change a user's role" do

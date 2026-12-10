@@ -1,0 +1,53 @@
+<% content_for :head do %>
+  <%= stylesheet_link_tag "notes", "data-turbo-track": "reload" %>
+<% end %>
+
+<main class="notes-app" data-controller="delete-dialog">
+  <header class="notes-header">
+    <%= link_to "Notes App", root_path, class: "brand" %>
+    <%= link_to "← К заметкам",
+          admin_workspace_notes_path(@workspace, user_id: @admin_user.id),
+          class: "text-button" %>
+  </header>
+
+  <article class="note-view">
+    <div class="note-view-header">
+      <span class="category-badge category-study">
+        <%= @note.category&.name || "Без категории" %>
+      </span>
+      <div class="note-view-actions">
+        <button type="button" class="danger-button" data-action="delete-dialog#open">
+          Удалить
+        </button>
+      </div>
+    </div>
+    <h1><%= @note.title %></h1>
+    <div class="note-meta">
+      Создано: <%= @note.created_at.strftime("%d.%m.%Y %H:%M") %>
+      · Изменено: <%= @note.updated_at.strftime("%d.%m.%Y %H:%M") %>
+    </div>
+    <div class="note-body"><%= @note.body %></div>
+    <div class="tag-list">
+      <% @note.tags.each do |tag| %>
+        <span class="tag"><%= tag.name %></span>
+      <% end %>
+    </div>
+  </article>
+
+  <div class="delete-dialog-demo" role="dialog" aria-labelledby="delete-title"
+       data-delete-dialog-target="dialog" hidden>
+    <h2 id="delete-title">Удалить заметку?</h2>
+    <p>Это действие нельзя отменить. Заметка будет удалена навсегда.</p>
+    <div class="form-actions">
+      <button type="button" class="button button-outline" data-action="delete-dialog#close">
+        Отмена
+      </button>
+      <%= button_to "Удалить",
+            admin_workspace_note_path(
+              @workspace, @note, user_id: @admin_user.id
+            ),
+            method: :delete,
+            class: "button button-danger" %>
+    </div>
+  </div>
+</main>

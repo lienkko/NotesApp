@@ -178,6 +178,7 @@
 .category-work { color: #a1663d; background: #fff2e8; }
 .category-personal { color: #34745c; background: #e9f8f0; }
 .icon-button { border: 0; color: #98a2b3; background: transparent; font-weight: 700; }
+.workspace-delete-button { color: #b54758; cursor: pointer; font-size: 1.4rem; line-height: 1; }
 .note-title { display: block; margin: 24px 0 10px; color: #172033; font-size: 1.15rem; font-weight: 700; text-decoration: none; }
 .note-excerpt { min-height: 50px; color: #667085; font-size: .92rem; line-height: 1.55; }
 .workspace-card-footer {

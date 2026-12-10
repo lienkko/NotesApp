@@ -4,14 +4,17 @@ Rails.application.routes.draw do
   resource :profile, only: %i[show edit update]
   resource :registration, only: %i[new create]
 
+  get "admin", to: redirect("/admin/users")
+
   namespace :admin do
     resources :users, only: %i[index update] do
       resources :workspaces, only: :index
     end
-    resources :workspaces, only: [] do
+    resources :workspaces, only: :destroy do
       resources :members, controller: :workspace_memberships,
         param: :user_id, only: %i[create destroy]
       delete "members", to: "workspace_memberships#destroy", as: :remove_members
+      resources :notes, only: %i[index show destroy]
     end
   end
 

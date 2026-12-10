@@ -22,34 +22,25 @@
       <div class="notes-grid">
         <% @workspaces.each do |workspace| %>
           <article class="note-card">
-            <h2 class="note-title"><%= workspace.name %></h2>
+            <div class="workspace-card-header">
+              <h2 class="note-title"><%= workspace.name %></h2>
+              <%= button_to "×",
+                    admin_workspace_path(workspace),
+                    method: :delete,
+                    class: "icon-button workspace-delete-button",
+                    aria: { label: "Удалить рабочую область #{workspace.name}" },
+                    form: { data: { turbo_confirm: "Удалить рабочую область и все её заметки?" } } %>
+            </div>
             <p class="note-excerpt">
               Владелец: @<%= workspace.user.username %><br>
               Заметок: <%= workspace.notes.size %><br>
               Участников: <%= workspace.members.count { |member| member.id != workspace.user_id } %>
             </p>
-            <% members = workspace.members.reject { |member| member.id == workspace.user_id } %>
-            <% if members.any? %>
-              <p class="muted-text">
-                Участники:
-                <%= members.map { |member| "@#{member.username}" }.join(", ") %>
-              </p>
-            <% end %>
-            <%= form_with url: admin_workspace_members_path(workspace), method: :post do |form| %>
-              <%= form.text_field :username, required: true, placeholder: "username участника" %>
-              <%= form.submit "Добавить", class: "button button-primary" %>
-            <% end %>
-            <% if members.any? %>
-              <%= form_with url: admin_workspace_remove_members_path(workspace),
-                    method: :delete,
-                    data: { turbo_confirm: "Удалить выбранного участника из рабочей области?" } do |form| %>
-                <%= form.select :user_id,
-                      members.map { |member| ["@#{member.username}", member.id] },
-                      { prompt: "Выберите участника" },
-                      required: true %>
-                <%= form.submit "Удалить участника", class: "button button-outline" %>
-              <% end %>
-            <% end %>
+            <div class="workspace-card-footer">
+              <%= link_to "Открыть →",
+                    admin_workspace_notes_path(workspace, user_id: @user.id),
+                    class: "note-link" %>
+            </div>
           </article>
         <% end %>
       </div>
