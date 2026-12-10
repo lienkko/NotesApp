@@ -1,0 +1,54 @@
+<% content_for :head do %>
+  <%= stylesheet_link_tag "notes", "data-turbo-track": "reload" %>
+<% end %>
+
+<header class="notes-header">
+  <%= link_to "Notes App", root_path, class: "brand" %>
+  <%= link_to "Пользователи", admin_users_path, class: "button button-outline button-small" %>
+  <%= link_to "Рабочие области", workspaces_path, class: "button button-outline button-small" %>
+</header>
+
+<main class="notes-app">
+  <section class="notes-content">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Администрирование</p>
+        <h1>Рабочие области @<%= @user.username %></h1>
+        <p class="muted-text"><%= @user.email_address %></p>
+      </div>
+    </div>
+
+    <% if @workspaces.any? %>
+      <div class="notes-grid">
+        <% @workspaces.each do |workspace| %>
+          <article class="note-card">
+            <div class="workspace-card-header">
+              <h2 class="note-title"><%= workspace.name %></h2>
+              <%= button_to "×",
+                    admin_workspace_path(workspace),
+                    method: :delete,
+                    class: "icon-button workspace-delete-button",
+                    aria: { label: "Удалить рабочую область #{workspace.name}" },
+                    form: { data: { turbo_confirm: "Удалить рабочую область и все её заметки?" } } %>
+            </div>
+            <p class="note-excerpt">
+              Владелец: @<%= workspace.user.username %><br>
+              Заметок: <%= workspace.notes.size %><br>
+              Участников: <%= workspace.members.count { |member| member.id != workspace.user_id } %>
+            </p>
+            <div class="workspace-card-footer">
+              <%= link_to "Открыть →",
+                    admin_workspace_notes_path(workspace, user_id: @user.id),
+                    class: "note-link" %>
+            </div>
+          </article>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="empty-state">
+        <h2>Рабочих областей пока нет</h2>
+        <p>У этого пользователя нет собственных или общих рабочих областей.</p>
+      </div>
+    <% end %>
+  </section>
+</main>
