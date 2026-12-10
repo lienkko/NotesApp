@@ -33,30 +33,37 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "creates a note with separate image and file attachments" do
-    image = uploaded_file(
-      "photo.png",
-      "image/png",
-      Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC")
+    image_contents = Base64.decode64(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
     )
-    document = uploaded_file("meeting-notes.txt", "text/plain", "Meeting notes")
+    images = [
+      uploaded_file("photo.png", "image/png", image_contents),
+      uploaded_file("second-photo.png", "image/png", image_contents)
+    ]
+    documents = [
+      uploaded_file("meeting-notes.txt", "text/plain", "Meeting notes"),
+      uploaded_file("appendix.txt", "text/plain", "Appendix")
+    ]
 
     assert_difference "Note.count", 1 do
       post notes_path(workspace_id: @workspace.id), params: {
         note: {
           title: "Заметка с вложениями",
           body: "Основной текст",
-          images: [ image ],
-          files: [ document ]
+          images: images,
+          files: documents
         }
       }
     end
 
     note = Note.order(:id).last
-    assert_equal [ "photo.png" ], note.images.map { |attachment| attachment.filename.to_s }
-    assert_equal [ "meeting-notes.txt" ], note.files.map { |attachment| attachment.filename.to_s }
+    assert_equal [ "photo.png", "second-photo.png" ],
+      note.images.map { |attachment| attachment.filename.to_s }
+    assert_equal [ "appendix.txt", "meeting-notes.txt" ],
+      note.files.map { |attachment| attachment.filename.to_s }.sort
   ensure
-    image&.tempfile&.close
-    document&.tempfile&.close
+    images&.each { |image| image.tempfile.close }
+    documents&.each { |document| document.tempfile.close }
   end
 
   test "rejects non-image uploads in the image field" do

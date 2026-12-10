@@ -16,11 +16,18 @@ export default class extends Controller {
 
   connect() {
     this.previewUrls = []
+    this.selectedImages = []
+    this.selectedFiles = []
   }
 
   imagesChanged() {
     this.clearImagePreviews()
-    const files = Array.from(this.imagesInputTarget.files)
+    this.selectedImages = this.mergeFiles(
+      this.selectedImages,
+      Array.from(this.imagesInputTarget.files)
+    )
+    this.setInputFiles(this.imagesInputTarget, this.selectedImages)
+    const files = this.selectedImages
     this.imagesPreviewTarget.hidden = files.length === 0
     this.imagesPreviousTarget.hidden = files.length <= 1
     this.imagesNextTarget.hidden = files.length <= 1
@@ -40,7 +47,12 @@ export default class extends Controller {
   }
 
   filesChanged() {
-    const files = Array.from(this.filesInputTarget.files)
+    this.selectedFiles = this.mergeFiles(
+      this.selectedFiles,
+      Array.from(this.filesInputTarget.files)
+    )
+    this.setInputFiles(this.filesInputTarget, this.selectedFiles)
+    const files = this.selectedFiles
     this.filesPreviewTarget.hidden = files.length === 0
     this.filesPreviousTarget.hidden = files.length <= 1
     this.filesNextTarget.hidden = files.length <= 1
@@ -69,5 +81,15 @@ export default class extends Controller {
   clearImagePreviews() {
     this.previewUrls.forEach((url) => URL.revokeObjectURL(url))
     this.previewUrls = []
+  }
+
+  mergeFiles(existingFiles, newFiles) {
+    return existingFiles.concat(newFiles)
+  }
+
+  setInputFiles(input, files) {
+    const transfer = new DataTransfer()
+    files.forEach((file) => transfer.items.add(file))
+    input.files = transfer.files
   }
 }
