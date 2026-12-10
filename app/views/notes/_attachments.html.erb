@@ -1,0 +1,85 @@
+<% images = note.images.attachments.select(&:persisted?) %>
+<% files = note.files.attachments.select(&:persisted?) %>
+<% if images.any? || files.any? %>
+  <div class="note-attachments" <%= "data-controller=image-viewer" if images.any? %>>
+    <% if images.any? %>
+      <section class="attachment-section" aria-label="Изображения заметки">
+        <h2 class="attachment-heading">Фотографии</h2>
+        <div class="attachment-carousel" data-controller="attachment-carousel">
+          <% if images.size > 1 %>
+            <button type="button" class="carousel-control"
+                    aria-label="Предыдущие фотографии"
+                    data-action="attachment-carousel#previous">‹</button>
+          <% end %>
+          <div class="attachment-carousel-track" data-attachment-carousel-target="track">
+            <% images.each do |image| %>
+              <button type="button"
+                      class="attachment-image-item"
+                      aria-label="Открыть фотографию <%= image.filename %>"
+                      data-image-viewer-target="thumbnail"
+                      data-image-viewer-src-param="<%= url_for(image) %>"
+                      data-image-viewer-filename-param="<%= image.filename %>"
+                      data-action="image-viewer#open">
+                <%= image_tag image, alt: image.filename.to_s, loading: "lazy" %>
+              </button>
+            <% end %>
+          </div>
+          <% if images.size > 1 %>
+            <button type="button" class="carousel-control"
+                    aria-label="Следующие фотографии"
+                    data-action="attachment-carousel#next">›</button>
+          <% end %>
+        </div>
+      </section>
+
+      <dialog class="image-viewer-dialog"
+              aria-label="Просмотр фотографий"
+              data-image-viewer-target="dialog"
+              data-action="click->image-viewer#closeOnBackdrop close->image-viewer#cleanup">
+        <button type="button" class="image-viewer-close"
+                aria-label="Закрыть просмотр"
+                data-action="image-viewer#close">×</button>
+        <% if images.size > 1 %>
+          <button type="button" class="image-viewer-navigation"
+                  aria-label="Предыдущая фотография"
+                  data-action="image-viewer#previous">‹</button>
+        <% end %>
+        <img class="image-viewer-image" alt="" data-image-viewer-target="image">
+        <span class="image-viewer-counter" data-image-viewer-target="counter"></span>
+        <% if images.size > 1 %>
+          <button type="button" class="image-viewer-navigation"
+                  aria-label="Следующая фотография"
+                  data-action="image-viewer#next">›</button>
+        <% end %>
+      </dialog>
+    <% end %>
+
+    <% if files.any? %>
+      <section class="attachment-section" aria-label="Файлы заметки">
+        <h2 class="attachment-heading">Файлы</h2>
+        <div class="attachment-carousel" data-controller="attachment-carousel">
+          <% if files.size > 1 %>
+            <button type="button" class="carousel-control"
+                    aria-label="Предыдущие файлы"
+                    data-action="attachment-carousel#previous">‹</button>
+          <% end %>
+          <div class="attachment-carousel-track" data-attachment-carousel-target="track">
+            <% files.each do |file| %>
+              <%= link_to rails_blob_path(file, disposition: "attachment"),
+                    class: "attachment-file-item",
+                    download: file.filename.to_s do %>
+                <span class="attachment-file-icon" aria-hidden="true">▤</span>
+                <span><%= file.filename %></span>
+              <% end %>
+            <% end %>
+          </div>
+          <% if files.size > 1 %>
+            <button type="button" class="carousel-control"
+                    aria-label="Следующие файлы"
+                    data-action="attachment-carousel#next">›</button>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  </div>
+<% end %>

@@ -91,7 +91,9 @@ private
       :body,
       :category_id,
       :new_category_name,
-      :tag_names
+      :tag_names,
+      images: [],
+      files: []
     ])
   end
 
