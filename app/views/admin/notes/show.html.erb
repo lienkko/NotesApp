@@ -27,6 +27,7 @@
       · Изменено: <%= @note.updated_at.strftime("%d.%m.%Y %H:%M") %>
     </div>
     <div class="note-body"><%= @note.body %></div>
+    <%= render "notes/attachments", note: @note %>
     <div class="tag-list">
       <% @note.tags.each do |tag| %>
         <span class="tag"><%= tag.name %></span>

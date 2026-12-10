@@ -1,5 +1,10 @@
 <%= form_with model: @note, class: "note-form" do |form| %>
 <%= hidden_field_tag :workspace_id, @note.workspace_id %>
+<% if @note.errors.any? %>
+    <div class="notes-message notes-message-error" role="alert">
+        <%= @note.errors.full_messages.to_sentence %>
+    </div>
+<% end %>
 <div class="form-field">
     <%= form.label :title, "Заголовок" %>
     <%= form.text_field :title, id: "new-note-title", placeholder:
@@ -10,6 +15,69 @@
     <%= form.text_area :body, id: "new-note-body", rows: 10, placeholder:
     "Запишите всё, что не хотите забыть..." %>
 </div>
+<div data-controller="attachment-preview">
+    <div data-controller="attachment-removal">
+        <%= render "notes/attachments",
+            note: @note,
+            removable: true,
+            remove_image_ids: params.dig(:note, :remove_image_ids),
+            remove_file_ids: params.dig(:note, :remove_file_ids) %>
+    </div>
+    <div class="attachment-upload-controls">
+        <div class="attachment-upload-control">
+            <%= form.file_field :images, multiple: true, accept: "image/png,image/jpeg,image/gif,image/webp,image/avif",
+                id: "note-images", class: "sr-only",
+                data: {
+                    attachment_preview_target: "imagesInput",
+                    action: "change->attachment-preview#imagesChanged"
+                } %>
+            <%= form.label :images, "Добавить изображения", for: "note-images",
+                class: "button button-outline" %>
+        </div>
+        <div class="attachment-upload-control">
+            <%= form.file_field :files, multiple: true, id: "note-files", class: "sr-only",
+                data: {
+                    attachment_preview_target: "filesInput",
+                    action: "change->attachment-preview#filesChanged"
+                } %>
+            <%= form.label :files, "Добавить файлы", for: "note-files",
+                class: "button button-outline" %>
+        </div>
+    </div>
+    <p class="attachment-save-hint">Выбранные вложения добавятся к заметке после нажатия «Сохранить заметку».</p>
+    <section class="attachment-section" hidden data-attachment-preview-target="imagesPreview">
+        <h2 class="attachment-heading">Выбранные изображения</h2>
+        <div class="attachment-carousel" data-controller="attachment-carousel">
+            <button type="button" class="carousel-control" aria-label="Предыдущие выбранные изображения"
+                    hidden data-attachment-preview-target="imagesPrevious"
+                    data-action="attachment-carousel#previous">‹</button>
+            <div class="attachment-carousel-track" data-attachment-carousel-target="track"
+                 data-attachment-preview-target="imagesList"></div>
+            <button type="button" class="carousel-control" aria-label="Следующие выбранные изображения"
+                    hidden data-attachment-preview-target="imagesNext"
+                    data-action="attachment-carousel#next">›</button>
+        </div>
+    </section>
+    <section class="attachment-section" hidden data-attachment-preview-target="filesPreview">
+        <h2 class="attachment-heading">Выбранные файлы</h2>
+        <div class="attachment-carousel" data-controller="attachment-carousel">
+            <button type="button" class="carousel-control" aria-label="Предыдущие выбранные файлы"
+                    hidden data-attachment-preview-target="filesPrevious"
+                    data-action="attachment-carousel#previous">‹</button>
+            <div class="attachment-carousel-track" data-attachment-carousel-target="track"
+                 data-attachment-preview-target="filesList"></div>
+            <button type="button" class="carousel-control" aria-label="Следующие выбранные файлы"
+                    hidden data-attachment-preview-target="filesNext"
+                    data-action="attachment-carousel#next">›</button>
+        </div>
+    </section>
+</div>
+<% @note.images.attachments.select(&:persisted?).each do |image| %>
+    <%= form.hidden_field :images, multiple: true, value: image.signed_id %>
+<% end %>
+<% @note.files.attachments.select(&:persisted?).each do |file| %>
+    <%= form.hidden_field :files, multiple: true, value: file.signed_id %>
+<% end %>
 <% if @note.persisted? %>
     <div class="note-meta">
         Создано: <%= @note.created_at.strftime("%d.%m.%Y %H:%M") %>
