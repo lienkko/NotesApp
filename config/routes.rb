@@ -18,7 +18,9 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :workspaces, only: %i[index new create show]
+  resources :workspaces, only: %i[index new create show] do
+    patch :toggle_visibility, on: :member
+  end
   post "workspaces/:workspace_id/members",
     to: "workspace_memberships#create",
     as: :workspace_members

@@ -1,8 +1,7 @@
 class HomeController < ApplicationController
   allow_unauthenticated_access only: %i[ index ]
-  def index
-    return redirect_to workspaces_path if authenticated?
 
-    @notes = Current.user ? Current.user.notes : Note.none
+  def index
+    @public_workspaces = Workspace.publicly_visible.includes(:user).order(created_at: :desc)
   end
 end

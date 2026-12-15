@@ -34,4 +34,8 @@ class User < ApplicationRecord
       user_id: id
     )
   end
+
+  def manageable_workspaces
+    Workspace.where(user_id: id).or(accessible_workspaces.where(is_public: false))
+  end
 end

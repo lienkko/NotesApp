@@ -36,4 +36,27 @@ class WorkspacesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select ".form-field"
   end
+
+  test "owner can toggle workspace visibility" do
+    workspace = workspaces(:one)
+
+    patch toggle_visibility_workspace_path(workspace)
+
+    assert_redirected_to workspaces_path
+    assert_predicate workspace.reload, :is_public?
+
+    patch toggle_visibility_workspace_path(workspace)
+
+    assert_redirected_to workspaces_path
+    assert_not_predicate workspace.reload, :is_public?
+  end
+
+  test "non-owner cannot toggle another user's workspace visibility" do
+    workspace = workspaces(:two)
+
+    patch toggle_visibility_workspace_path(workspace)
+
+    assert_response :not_found
+    assert_not_predicate workspace.reload, :is_public?
+  end
 end

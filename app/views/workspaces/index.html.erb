@@ -14,6 +14,11 @@
   <%= turbo_stream_from "workspace_#{workspace.id}" %>
 <% end %>
   <section class="notes-content">
+    <% if flash[:notice] || flash[:alert] %>
+      <div class="notes-message <%= flash[:alert] ? "notes-message-error" : "notes-message-success" %>">
+        <%= flash[:alert] || flash[:notice] %>
+      </div>
+    <% end %>
     <div class="page-heading">
       <div>
         <p class="eyebrow">Личное пространство</p>
@@ -38,6 +43,28 @@
             <p class="note-excerpt">
               <%= pluralize(workspace.notes.count, "заметка", "заметок") %>
             </p>
+            <div class="workspace-visibility">
+              <% if workspace.is_public? %>
+                <span class="visibility-badge visibility-badge-public">Публичная</span>
+              <% else %>
+                <span class="visibility-badge visibility-badge-private">Приватная</span>
+              <% end %>
+              <% if workspace.user_id == Current.user.id %>
+                <%= button_to(
+                      workspace.is_public? ? "Сделать приватной" : "Сделать публичной",
+                      toggle_visibility_workspace_path(workspace),
+                      method: :patch,
+                      class: "button button-outline button-small",
+                      form: {
+                        data: {
+                          turbo_confirm: workspace.is_public? ?
+                            "Область и её заметки станут недоступны из публичной ленты. Продолжить?" :
+                            "Область и все её заметки станут доступны для просмотра всем. Опубликовать?"
+                        }
+                      }
+                    ) %>
+              <% end %>
+            </div>
             <div class="workspace-card-footer">
               <%= link_to "Открыть →", workspace_path(workspace), class: "note-link" %>
               <% if workspace.user_id != Current.user.id %>

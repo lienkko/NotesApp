@@ -9,10 +9,14 @@
     <div class="note-view-header">
       <span class="category-badge category-study"><%= @note.category&.name || "Без категории" %></span>
       <div class="note-view-actions">
-        <%= link_to "Редактировать", edit_note_path(@note), class: "button button-outline button-small" %>
-        <button type="button" class="danger-button" data-action="delete-dialog#open">
-          Удалить
-        </button>
+        <% if @can_manage_note %>
+          <%= link_to "Редактировать", edit_note_path(@note), class: "button button-outline button-small" %>
+          <button type="button" class="danger-button" data-action="delete-dialog#open">
+            Удалить
+          </button>
+        <% else %>
+          <span class="visibility-badge visibility-badge-public">Только просмотр</span>
+        <% end %>
       </div>
     </div>
     <h1><%= @note.title %></h1>
@@ -28,15 +32,17 @@
       <% end %>
     </div>
   </article>
-  <div class="delete-dialog-demo" role="dialog" aria-labelledby="delete-title"
-       data-delete-dialog-target="dialog" hidden>
-    <h2 id="delete-title">Удалить заметку?</h2>
-    <p>Это действие нельзя отменить. Заметка будет удалена навсегда.</p>
-    <div class="form-actions">
-      <button type="button" class="button button-outline" data-action="delete-dialog#close">
-        Отмена
-      </button>
-      <%= button_to "Удалить", @note, method: :delete, class: "button button-danger"%>
+  <% if @can_manage_note %>
+    <div class="delete-dialog-demo" role="dialog" aria-labelledby="delete-title"
+         data-delete-dialog-target="dialog" hidden>
+      <h2 id="delete-title">Удалить заметку?</h2>
+      <p>Это действие нельзя отменить. Заметка будет удалена навсегда.</p>
+      <div class="form-actions">
+        <button type="button" class="button button-outline" data-action="delete-dialog#close">
+          Отмена
+        </button>
+        <%= button_to "Удалить", @note, method: :delete, class: "button button-danger"%>
+      </div>
     </div>
-  </div>
+  <% end %>
 </main>
