@@ -334,6 +334,29 @@
 .image-viewer-counter { position: absolute; bottom: 14px; color: #fff; font-size: .85rem; }
 .attachment-upload-control { display: inline-flex; }
 .attachment-save-hint { margin: 10px 0 18px; color: #667085; font-size: .85rem; }
+.handwriting-panel {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #e8eaf5;
+  border-radius: 12px;
+  background: #fff;
+}
+.handwriting-panel .attachment-heading,
+.handwriting-hint,
+.handwriting-status { margin: 0; }
+.handwriting-hint,
+.handwriting-status { color: #667085; font-size: .85rem; }
+.handwriting-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #dfe3ef;
+  border-radius: 8px;
+  background: #fff;
+  cursor: crosshair;
+}
+.handwriting-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .empty-state { padding: 110px 20px; border: 1px dashed #dfe3ef; border-radius: 16px; text-align: center; }
 .empty-icon { margin-bottom: 20px; color: #5663e9; font-size: 2rem; }
 .empty-state h2 { margin: 0 0 8px; color: #172033; }

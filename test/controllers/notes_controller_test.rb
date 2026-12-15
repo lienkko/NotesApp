@@ -130,6 +130,13 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
     assert_select "label[for='note-images']", text: "Добавить изображения"
     assert_select "label[for='note-files']", text: "Добавить файлы"
     assert_select "[data-controller='attachment-preview']"
+    assert_select "[data-controller='handwriting']"
+    assert_select "canvas[aria-label='Область для рукописного ввода']"
+    assert_select "canvas[data-action*='mousedown->handwriting#start']"
+    assert_select "canvas[data-action*='mousemove->handwriting#draw']"
+    assert_select "canvas[data-action*='mouseup@window->handwriting#stop']"
+    assert_select "button[data-action='handwriting#save']", text: "Добавить рисунок к изображениям"
+    assert_select "[data-action='handwriting:created->attachment-preview#addImage']"
     assert_select "[data-attachment-preview-target='imagesPreview'][hidden]"
     assert_select "[data-attachment-preview-target='filesPreview'][hidden]"
     assert_select ".attachment-save-hint", /после нажатия «Сохранить заметку»/
