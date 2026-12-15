@@ -1,10 +1,18 @@
 class NotesController < ApplicationController
-  before_action :set_note, only: %i[ show edit update destroy ]
+  allow_unauthenticated_access only: %i[ index show ]
+  before_action :resume_session, only: %i[ index show ]
+  before_action :set_readable_note, only: :show
+  before_action :set_note, only: %i[ edit update destroy ]
 
   def index
-    @workspaces = Current.user.accessible_workspaces.order(:name)
-    @workspace = @workspaces.find_by(id: params[:workspace_id])
-    return redirect_to workspaces_path unless @workspace
+    @workspace = readable_workspaces.find_by(id: params[:workspace_id])
+    return redirect_to(Current.user ? workspaces_path : root_path) unless @workspace
+
+    @can_manage_workspace = workspace_manageable?(@workspace.id)
+    @categories = Category.joins(:notes)
+      .where(notes: { workspace_id: @workspace.id })
+      .distinct
+      .order(:name)
 
     @notes = @workspace.notes.includes(:category)
 
@@ -30,14 +38,14 @@ class NotesController < ApplicationController
   end
 
   def new
-    @workspace = Current.user.accessible_workspaces.find_by(id: params[:workspace_id])
+    @workspace = Current.user.manageable_workspaces.find_by(id: params[:workspace_id])
     return redirect_to workspaces_path unless @workspace
 
     @note = @workspace.notes.new(user: Current.user)
   end
 
   def create
-    @workspace = Current.user.accessible_workspaces.find_by(id: params[:workspace_id])
+    @workspace = Current.user.manageable_workspaces.find_by(id: params[:workspace_id])
     return redirect_to workspaces_path unless @workspace
 
     @note = @workspace.notes.new(
@@ -88,8 +96,25 @@ class NotesController < ApplicationController
 
 private
   def set_note
-    @note = Note.where(workspace: Current.user.accessible_workspaces).find(params[:id])
+    @note = Note.where(workspace: Current.user.manageable_workspaces).find(params[:id])
   end
+
+  def set_readable_note
+    @note = Note.where(workspace: readable_workspaces).find(params[:id])
+    @can_manage_note = workspace_manageable?(@note.workspace_id)
+  end
+
+  def readable_workspaces
+    public_workspaces = Workspace.publicly_visible
+    return public_workspaces unless Current.user
+
+    Current.user.accessible_workspaces.or(public_workspaces)
+  end
+
+  def workspace_manageable?(workspace_id)
+    Current.user&.manageable_workspaces&.exists?(id: workspace_id) || false
+  end
+
   def note_params
     params.expect(note: [
       :title,

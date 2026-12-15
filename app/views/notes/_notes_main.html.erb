@@ -1,7 +1,6 @@
 <main class="notes-app">
   <section class="notes-content">
-    <% if authenticated? %>
-    <%= turbo_stream_from "workspace_#{@workspace.id}" if @workspace %>
+    <%= turbo_stream_from "workspace_#{@workspace.id}" if @can_manage_workspace %>
     <% if flash[:notice] || flash[:alert] %>
       <div class="notes-message <%= flash[:alert] ? "notes-message-error" : "notes-message-success" %>">
         <%= flash[:alert] || flash[:notice] %>
@@ -11,13 +10,19 @@
         <div>
             <p class="eyebrow">Рабочая область</p>
             <h1><%= @workspace&.name || "Мои заметки" %></h1>
-            <p class="muted-text">Соберите мысли, задачи и идеи в одном месте.</p>
+            <p class="muted-text">
+              <% if @can_manage_workspace %>
+                Соберите мысли, задачи и идеи в одном месте.
+              <% else %>
+                Публичная область · владелец @<%= @workspace.user.username %> · только просмотр
+              <% end %>
+            </p>
         </div>
         <div class="workspace-actions">
-          <%= link_to "+ Новая заметка",
-              @workspace ? new_note_path(workspace_id: @workspace.id) : new_session_path,
-              class: "button button-primary" %>
-          <% if @workspace %>
+          <% if @can_manage_workspace %>
+            <%= link_to "+ Новая заметка",
+                new_note_path(workspace_id: @workspace.id),
+                class: "button button-primary" %>
             <details class="workspace-members-menu">
               <summary class="button button-outline">Участники</summary>
               <div class="workspace-members-dropdown">
@@ -68,8 +73,8 @@
       <%= form_tag notes_path(workspace_id: @workspace&.id), method: :get do %>
         <%= select_tag :category_id,
           options_for_select(
-            [["Все категории", ""], ["Без категории", "none"]] +
-            Category.order(:name).map { |category| [category.name, category.id] },
+          [["Все категории", ""], ["Без категории", "none"]] +
+          @categories.map { |category| [category.name, category.id] },
             params[:category_id]
           ),
           class: "filter-select",
@@ -97,7 +102,9 @@
               <span class="category-badge category-study">
                 <%= note.category&.name || "Без категории" %>
               </span>
-              <button type="button" class="icon-button" aria-label="Меню заметки">•••</button>
+              <% if @can_manage_workspace %>
+                <button type="button" class="icon-button" aria-label="Меню заметки">•••</button>
+              <% end %>
             </div>
             <%= link_to note.title, note_path(note), class: "note-title" %>
             <p class="note-excerpt"><%= note.body %></p>
@@ -111,21 +118,14 @@
       <div class="empty-state">
         <div class="empty-icon">✦</div>
         <h2>Пока нет заметок</h2>
-        <p>Создайте первую заметку, чтобы сохранить важную мысль.</p>
-        <%= link_to "Создать заметку",
-            @workspace ? new_note_path(workspace_id: @workspace.id) : new_session_path,
-            class: "button button-primary" %>
-      </div>
-    <% end %>
-    <% else %>
-      <div class="empty-state">
-        <div class="empty-icon">✦</div>
-        <h1>Войдите, чтобы начать</h1>
-        <p>Создавайте рабочие области и сохраняйте в них свои заметки.</p>
-        <div class="form-actions">
-          <%= link_to "Войти", new_session_path, class: "button button-primary" %>
-          <%= link_to "Зарегистрироваться", new_registration_path, class: "button button-outline" %>
-        </div>
+        <% if @can_manage_workspace %>
+          <p>Создайте первую заметку, чтобы сохранить важную мысль.</p>
+          <%= link_to "Создать заметку",
+              new_note_path(workspace_id: @workspace.id),
+              class: "button button-primary" %>
+        <% else %>
+          <p>В этой публичной области пока нет заметок.</p>
+        <% end %>
       </div>
     <% end %>
   </section>

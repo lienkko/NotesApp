@@ -276,6 +276,99 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to workspaces_path
   end
 
+  test "guest can read notes in a public workspace without management controls" do
+    @workspace.update!(is_public: true)
+    sign_out
+
+    get workspace_path(@workspace)
+
+    assert_redirected_to notes_path(workspace_id: @workspace.id)
+
+    get notes_path(workspace_id: @workspace.id)
+
+    assert_response :success
+    assert_select ".note-card", count: 2
+    assert_select ".note-title", text: notes(:one).title
+    assert_select "a", text: "+ Новая заметка", count: 0
+    assert_select ".workspace-members-menu", count: 0
+  end
+
+  test "guest can view a public note without edit or delete controls" do
+    note = notes(:one)
+    @workspace.update!(is_public: true)
+    sign_out
+
+    get note_path(note)
+
+    assert_response :success
+    assert_select "h1", text: note.title
+    assert_select "a", text: "Редактировать", count: 0
+    assert_select ".danger-button", count: 0
+    assert_select ".visibility-badge", text: "Только просмотр"
+  end
+
+  test "non-member cannot edit a note in a public workspace" do
+    note = notes(:one)
+    original_body = note.body
+    @workspace.update!(is_public: true)
+    sign_out
+    sign_in_as(users(:two))
+
+    patch note_path(note), params: { note: { title: note.title, body: "Изменённый текст" } }
+
+    assert_response :not_found
+    assert_equal original_body, note.reload.body
+
+    assert_no_difference "Note.count" do
+      delete note_path(note)
+    end
+
+    assert_response :not_found
+    assert_equal original_body, note.reload.body
+  end
+
+  test "public workspace members have read-only access while it is public" do
+    note = notes(:one)
+    original_body = note.body
+    member = users(:two)
+    @workspace.workspace_memberships.create!(user: member)
+    @workspace.update!(is_public: true)
+    sign_out
+    sign_in_as(member)
+
+    get notes_path(workspace_id: @workspace.id)
+
+    assert_response :success
+    assert_select "a", text: "+ Новая заметка", count: 0
+    assert_select ".workspace-members-menu", count: 0
+
+    patch note_path(note), params: { note: { title: note.title, body: "Изменённый текст" } }
+
+    assert_response :not_found
+    assert_equal original_body, note.reload.body
+  end
+
+  test "workspace members keep note editing access while workspace is private" do
+    note = notes(:one)
+    member = users(:two)
+    @workspace.workspace_memberships.create!(user: member)
+    sign_out
+    sign_in_as(member)
+
+    patch note_path(note), params: { note: { title: note.title, body: "Изменённый текст" } }
+
+    assert_redirected_to note_path(note)
+    assert_equal "Изменённый текст", note.reload.body
+  end
+
+  test "guest cannot read a private workspace" do
+    sign_out
+
+    get notes_path(workspace_id: @workspace.id)
+
+    assert_redirected_to root_path
+  end
+
   test "destroys a note and returns to its workspace" do
     note = notes(:one)
 

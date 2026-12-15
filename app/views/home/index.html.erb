@@ -1,21 +1,54 @@
 <% content_for :head do %>
-<%= stylesheet_link_tag "notes", "data-turbo-track": "reload" %>
+  <%= stylesheet_link_tag "notes", "data-turbo-track": "reload" %>
 <% end %>
 
 <header class="notes-header">
   <%= link_to "Notes App", root_path, class: "brand" %>
   <div class="notes-header-actions">
     <% if authenticated? %>
-    <%= link_to "Профиль", profile_path, class:
-    "button button-primary button-small" %>
-    <%= button_to "Выйти", session_path, method: :delete, class:
-    "button button-outline button-small" %>
+      <%= link_to "Мои рабочие области", workspaces_path, class: "button button-outline button-small" %>
+      <%= link_to "Профиль", profile_path, class: "button button-primary button-small" %>
+      <%= button_to "Выйти", session_path, method: :delete, class: "button button-outline button-small" %>
     <% else %>
-    <%= link_to "Войти", new_session_path, class:
-    "button button-primary button-small" %>
-    <%= link_to "Регистрация", new_registration_path, class:
-    "button button-outline button-small" %>
+      <%= link_to "Войти", new_session_path, class: "button button-primary button-small" %>
+      <%= link_to "Зарегистрироваться", new_registration_path, class: "button button-outline button-small" %>
     <% end %>
   </div>
 </header>
-<%= render "notes/notes_main"%>
+
+<main class="notes-app">
+  <section class="notes-content">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Публичная лента</p>
+        <h1>Рабочие области</h1>
+        <p class="muted-text">Открытые области и заметки, доступные для просмотра.</p>
+      </div>
+    </div>
+
+    <% if @public_workspaces.any? %>
+      <div class="notes-grid">
+        <% @public_workspaces.each do |workspace| %>
+          <article class="note-card public-workspace-card">
+            <div class="workspace-card-header">
+              <h2 class="note-title"><%= workspace.name %></h2>
+              <span class="visibility-badge visibility-badge-public">Публичная</span>
+            </div>
+            <p class="public-workspace-owner">Владелец: @<%= workspace.user.username %></p>
+            <div class="workspace-card-footer">
+              <%= link_to "Просмотреть заметки →",
+                  workspace_path(workspace),
+                  class: "note-link" %>
+            </div>
+          </article>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="empty-state">
+        <div class="empty-icon">✦</div>
+        <h2>Пока нет публичных рабочих областей</h2>
+        <p>Когда владельцы откроют доступ к своим областям, они появятся здесь.</p>
+      </div>
+    <% end %>
+  </section>
+</main>
