@@ -44,6 +44,21 @@
                 class: "button button-outline" %>
         </div>
     </div>
+    <section class="handwriting-panel" data-controller="handwriting"
+             data-action="handwriting:created->attachment-preview#addImage">
+        <h2 class="attachment-heading">Рукописная заметка</h2>
+        <p class="handwriting-hint">Нарисуйте или напишите от руки. Рисунок будет добавлен к изображениям заметки.</p>
+        <canvas class="handwriting-canvas" width="1200" height="480"
+                aria-label="Область для рукописного ввода"
+                data-handwriting-target="canvas"
+                data-action="mousedown->handwriting#start mousemove->handwriting#draw mouseleave->handwriting#stop mouseup@window->handwriting#stop"></canvas>
+        <div class="handwriting-actions">
+            <button type="button" class="button button-outline" data-action="handwriting#clear">Очистить</button>
+            <button type="button" class="button button-outline" data-handwriting-target="saveButton"
+                    data-action="handwriting#save">Добавить рисунок к изображениям</button>
+        </div>
+        <p class="handwriting-status" role="status" aria-live="polite" data-handwriting-target="status"></p>
+    </section>
     <p class="attachment-save-hint">Выбранные вложения добавятся к заметке после нажатия «Сохранить заметку».</p>
     <section class="attachment-section" hidden data-attachment-preview-target="imagesPreview">
         <h2 class="attachment-heading">Выбранные изображения</h2>

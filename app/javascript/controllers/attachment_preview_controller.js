@@ -21,12 +21,22 @@ export default class extends Controller {
   }
 
   imagesChanged() {
-    this.clearImagePreviews()
     this.selectedImages = this.mergeFiles(
       this.selectedImages,
       Array.from(this.imagesInputTarget.files)
     )
     this.setInputFiles(this.imagesInputTarget, this.selectedImages)
+    this.renderImages()
+  }
+
+  addImage(event) {
+    this.selectedImages = this.mergeFiles(this.selectedImages, [event.detail.file])
+    this.setInputFiles(this.imagesInputTarget, this.selectedImages)
+    this.renderImages()
+  }
+
+  renderImages() {
+    this.clearImagePreviews()
     const files = this.selectedImages
     this.imagesPreviewTarget.hidden = files.length === 0
     this.imagesPreviousTarget.hidden = files.length <= 1
